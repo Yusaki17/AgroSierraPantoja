@@ -4,6 +4,7 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import pe.edu.upeu.agrosierrapantoja.dominio.Usuario;
@@ -12,6 +13,7 @@ import pe.edu.upeu.agrosierrapantoja.repositorio.UsuarioRepository;
 import java.util.Map;
 
 @Component
+@Order(1)
 @ConditionalOnProperty(name = "app.usuarios-prueba", havingValue = "true")
 public class UsuariosDesarrollo implements ApplicationRunner {
     private final UsuarioRepository usuarios;

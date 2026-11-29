@@ -3,6 +3,7 @@ package pe.edu.upeu.agrosierrapantoja.config;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import pe.edu.upeu.agrosierrapantoja.dominio.Lote;
@@ -10,6 +11,7 @@ import pe.edu.upeu.agrosierrapantoja.repositorio.LoteRepository;
 import java.util.List;
 
 @Component
+@Order(2)
 @ConditionalOnProperty(name = "app.datos-prueba", havingValue = "true")
 public class LotesDesarrollo implements ApplicationRunner {
     private final LoteRepository lotes;

@@ -8,6 +8,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 import pe.edu.upeu.agrosierrapantoja.web.dto.ErrorRespuesta;
+import pe.edu.upeu.agrosierrapantoja.dominio.error.ConflictoNegocio;
 import pe.edu.upeu.agrosierrapantoja.dominio.error.ParametrosInvalidos;
 import pe.edu.upeu.agrosierrapantoja.dominio.error.RecursoNoEncontrado;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -29,13 +30,28 @@ public class ManejadorErrores {
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    ResponseEntity<ErrorRespuesta> formato(HttpServletRequest req) {
+    ResponseEntity<ErrorRespuesta> formato(HttpMessageNotReadableException ex, HttpServletRequest req) {
+        for (Throwable causa = ex; causa != null; causa = causa.getCause()) {
+            if (causa instanceof tools.jackson.core.JacksonException json) {
+                for (var referencia : json.getPath()) {
+                    if (referencia.getPropertyName() != null) {
+                        return respuesta(HttpStatus.BAD_REQUEST, "Un campo tiene un formato inválido", req,
+                                Map.of(referencia.getPropertyName(), "El valor no tiene el formato esperado"));
+                    }
+                }
+            }
+        }
         return respuesta(HttpStatus.BAD_REQUEST, "El cuerpo debe contener un JSON válido", req, Map.of());
     }
 
     @ExceptionHandler(RecursoNoEncontrado.class)
     ResponseEntity<ErrorRespuesta> noEncontrado(RecursoNoEncontrado ex, HttpServletRequest req) {
         return respuesta(HttpStatus.NOT_FOUND, ex.getMessage(), req, Map.of());
+    }
+
+    @ExceptionHandler(ConflictoNegocio.class)
+    ResponseEntity<ErrorRespuesta> conflicto(ConflictoNegocio ex, HttpServletRequest req) {
+        return respuesta(HttpStatus.CONFLICT, ex.getMessage(), req, Map.of());
     }
 
     @ExceptionHandler(ParametrosInvalidos.class)
