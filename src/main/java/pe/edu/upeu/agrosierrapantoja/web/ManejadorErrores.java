@@ -1,0 +1,37 @@
+package pe.edu.upeu.agrosierrapantoja.web;
+
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.*;
+import pe.edu.upeu.agrosierrapantoja.web.dto.ErrorRespuesta;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+@RestControllerAdvice
+public class ManejadorErrores {
+    @ExceptionHandler(BadCredentialsException.class)
+    ResponseEntity<ErrorRespuesta> credenciales(BadCredentialsException ex, HttpServletRequest req) {
+        return respuesta(HttpStatus.UNAUTHORIZED, "Credenciales incorrectas", req, Map.of());
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    ResponseEntity<ErrorRespuesta> validar(MethodArgumentNotValidException ex, HttpServletRequest req) {
+        Map<String, String> campos = new LinkedHashMap<>();
+        ex.getBindingResult().getFieldErrors().forEach(e -> campos.putIfAbsent(e.getField(), e.getDefaultMessage()));
+        return respuesta(HttpStatus.BAD_REQUEST, "Datos inválidos", req, campos);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ResponseEntity<ErrorRespuesta> formato(HttpServletRequest req) {
+        return respuesta(HttpStatus.BAD_REQUEST, "El cuerpo debe contener un JSON válido", req, Map.of());
+    }
+
+    private ResponseEntity<ErrorRespuesta> respuesta(HttpStatus estado, String mensaje,
+                                                    HttpServletRequest req, Map<String, String> campos) {
+        return ResponseEntity.status(estado).body(ErrorRespuesta.crear(estado, mensaje, req.getRequestURI(), campos));
+    }
+}

@@ -13,3 +13,7 @@ spring:
       ddl-auto: validate
 server:
   port: 18091
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+  usuarios-prueba: ${USUARIOS_PRUEBA:false}
