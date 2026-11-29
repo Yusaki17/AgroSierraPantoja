@@ -50,6 +50,17 @@ public class ManejadorErrores {
         return respuesta(HttpStatus.NOT_FOUND, ex.getMessage(), req, Map.of());
     }
 
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    ResponseEntity<ErrorRespuesta> integridad(org.springframework.dao.DataIntegrityViolationException ex, HttpServletRequest req) {
+        for (Throwable causa = ex; causa != null; causa = causa.getCause()) {
+            if (causa instanceof org.hibernate.exception.ConstraintViolationException restriccion &&
+                    "uk_solicitud_labor".equals(restriccion.getConstraintName())) {
+                return respuesta(HttpStatus.CONFLICT, "La clave de solicitud ya está en uso; reenvía los mismos datos", req, Map.of());
+            }
+        }
+        return respuesta(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo guardar la información", req, Map.of());
+    }
+
     @ExceptionHandler(SinPermiso.class)
     ResponseEntity<ErrorRespuesta> sinPermiso(SinPermiso ex, HttpServletRequest req) {
         return respuesta(HttpStatus.FORBIDDEN, ex.getMessage(), req, Map.of());

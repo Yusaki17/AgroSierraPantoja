@@ -7,11 +7,12 @@ from urllib.error import HTTPError
 base = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:18091/api/v1"
 comprobaciones = 0
 
-def pedir(ruta, estado, metodo="GET", datos=None, token=None):
+def pedir(ruta, estado, metodo="GET", datos=None, token=None, cabeceras_extra=None):
     global comprobaciones
     cabeceras = {"Content-Type": "application/json"}
     if token is not None:
         cabeceras["Authorization"] = "Bearer " + token
+    cabeceras.update(cabeceras_extra or {})
     cuerpo = json.dumps(datos).encode() if datos is not None else None
     solicitud = Request(base + ruta, data=cuerpo, headers=cabeceras, method=metodo)
     try:

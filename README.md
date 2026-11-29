@@ -133,3 +133,19 @@ python scripts/probar_cierre_campania.py
 Se comprobaron permisos, rechazo sin cosecha, cierre con cosecha, persistencia del estado, filtros, segundo cierre, restricciones posteriores y una petición concurrente de registro. Si el registro completa antes del cierre puede devolver 201; si encuentra la campaña cerrada devuelve 409.
 
 Resultado: 19 pruebas unitarias y 128 comprobaciones HTTP correctas, incluidas 26 nuevas de cierre. Los lotes y labores temporales se eliminaron. Android y los puertos se conservan; su interfaz de labores y cierre se conectará en las siguientes etapas. El backend temporal se detuvo al finalizar y PostgreSQL permanece encendido.
+
+## Protección de reintentos para altas offline
+
+`POST /api/v1/labores` acepta la cabecera opcional `Idempotency-Key`. Debe identificar una única intención de registro: se genera una clave distinta para cada labor nueva y se conserva la misma al reintentar esa alta. Admite de 1 a 100 letras, números, guiones o guiones bajos; un UUID es válido. El uso sin cabecera mantiene el comportamiento anterior.
+
+La clave se vincula al usuario autenticado y a una huella SHA-256 de los datos originales normalizados. Repetir la misma clave con los mismos datos devuelve 201 con el mismo identificador y la representación actual de la labor. Una clave usada con otros datos devuelve 409. Dos usuarios pueden utilizar la misma clave para sus respectivas altas.
+
+La migración V5 crea `solicitud_labor`. Labor y solicitud se guardan en la misma transacción; la unicidad por usuario/clave evita duplicados ante concurrencia. Los reintentos recuperan una creación confirmada aunque después se haya cerrado la campaña. Si la labor original fue eliminada, la solicitud histórica se conserva y el reintento devuelve 409, sin volver a crearla. Los permisos y las validaciones siguen siendo obligatorios.
+
+Pruebas en la base local de desarrollo (incluyen las anteriores y limpian sus datos temporales):
+```powershell
+python scripts/probar_idempotencia.py
+```
+Se comprobaron repetición, cambio de datos, claves inválidas, separación por usuario, recuperación tras corrección/cierre, conservación tras eliminación y dos escenarios concurrentes. Resultado: 23 pruebas unitarias y 153 comprobaciones HTTP correctas, incluidas 25 nuevas de idempotencia.
+
+Este ajuste es el requisito previo del envío offline de Android. El formulario y la cola móvil se implementarán en la siguiente etapa y deberán guardar la clave antes del primer envío. Android no se modifica en este commit. La configuración de puertos se conserva; el backend temporal de pruebas se detuvo al terminar y PostgreSQL permanece encendido.

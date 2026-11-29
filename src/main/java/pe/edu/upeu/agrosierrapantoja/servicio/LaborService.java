@@ -20,12 +20,15 @@ public class LaborService {
     private final LoteRepository lotes;
     private final UsuarioRepository usuarios;
     private final Clock reloj;
+    private final SolicitudLaborRepository solicitudes;
 
-    public LaborService(LaborRepository labores, LoteRepository lotes, UsuarioRepository usuarios, Clock reloj) {
+    public LaborService(LaborRepository labores, LoteRepository lotes, UsuarioRepository usuarios, Clock reloj,
+                        SolicitudLaborRepository solicitudes) {
         this.labores = labores;
         this.lotes = lotes;
         this.usuarios = usuarios;
         this.reloj = reloj;
+        this.solicitudes = solicitudes;
     }
 
     @Transactional(readOnly = true)
@@ -43,15 +46,29 @@ public class LaborService {
 
     @Transactional
     @PreAuthorize("hasAuthority('LABOR_CREAR')")
-    public LaborRespuesta registrar(LaborSolicitud solicitud, Long usuarioId) {
+    public LaborRespuesta registrar(LaborSolicitud solicitud, Long usuarioId, String clave) {
+        ClaveSolicitud.validar(clave);
+        String huella = clave == null ? null : ClaveSolicitud.huella(solicitud);
         var lote = lotes.buscarParaActualizar(solicitud.loteId())
                 .orElseThrow(() -> new RecursoNoEncontrado("El lote solicitado no existe"));
+        if (clave != null) {
+            var anterior = solicitudes.findByUsuarioIdAndClave(usuarioId, clave);
+            if (anterior.isPresent()) {
+                if (!anterior.get().getHuella().equals(huella)) {
+                    throw new ConflictoNegocio("La clave de solicitud ya se usó con otros datos");
+                }
+                return LaborRespuesta.desde(labores.findById(anterior.get().getLaborId())
+                        .orElseThrow(() -> new ConflictoNegocio("La solicitud ya se atendió y la labor original fue eliminada")));
+            }
+        }
         ReglasLabor.validarRegistro(lote, solicitud.tipo(), solicitud.cantidad());
         var responsable = usuarios.findById(usuarioId)
                 .orElseThrow(() -> new BadCredentialsException("Usuario no disponible"));
         var labor = new Labor(lote, solicitud.tipo(), solicitud.fecha(), responsable, solicitud.cantidad(),
                 solicitud.observacion() == null ? "" : solicitud.observacion().trim(), reloj.instant());
-        return LaborRespuesta.desde(labores.save(labor));
+        labores.save(labor);
+        if (clave != null) solicitudes.saveAndFlush(new SolicitudLabor(usuarioId, clave, huella, labor.getId()));
+        return LaborRespuesta.desde(labor);
     }
 
     @Transactional

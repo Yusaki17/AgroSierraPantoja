@@ -22,9 +22,9 @@ public class LaborController {
 
     @PostMapping("/labores")
     public ResponseEntity<LaborRespuesta> registrar(@Valid @RequestBody LaborSolicitud solicitud,
-                                                   Authentication autenticacion) {
+            @RequestHeader(value = "Idempotency-Key", required = false) String clave, Authentication autenticacion) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(labores.registrar(solicitud, (Long) autenticacion.getPrincipal()));
+                .body(labores.registrar(solicitud, (Long) autenticacion.getPrincipal(), clave));
     }
 
     @PutMapping("/labores/{id}")
