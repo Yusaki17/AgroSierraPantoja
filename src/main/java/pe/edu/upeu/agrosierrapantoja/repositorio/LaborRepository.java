@@ -9,8 +9,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import pe.edu.upeu.agrosierrapantoja.dominio.Labor;
+import pe.edu.upeu.agrosierrapantoja.dominio.TipoLabor;
 
 public interface LaborRepository extends JpaRepository<Labor, Long> {
+    boolean existsByLoteIdAndTipo(Long loteId, TipoLabor tipo);
+
     @Query("select labor.lote.id from Labor labor where labor.id = :id")
     Optional<Long> buscarLoteId(Long id);
 

@@ -19,4 +19,8 @@ public class LoteController {
 
     @GetMapping("/{id}")
     public LoteRespuesta detalle(@PathVariable Long id) { return lotes.detalle(id); }
+
+    @PostMapping("/{id}/cerrar-campania")
+    public LoteRespuesta cerrarCampania(@PathVariable Long id) { return lotes.cerrarCampania(id); }
+
 }

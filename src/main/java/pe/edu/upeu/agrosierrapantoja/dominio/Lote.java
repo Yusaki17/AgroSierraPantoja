@@ -1,6 +1,7 @@
 package pe.edu.upeu.agrosierrapantoja.dominio;
 
 import jakarta.persistence.*;
+import pe.edu.upeu.agrosierrapantoja.dominio.error.ConflictoNegocio;
 
 @Entity
 @Table(name = "lotes")
@@ -33,6 +34,12 @@ public class Lote {
         this.campaniaCerrada = campaniaCerrada;
         this.dosisMaximaPorHectarea = dosisMaximaPorHectarea;
     }
+    public void cerrarCampania(boolean tieneCosecha) {
+        if (campaniaCerrada) throw new ConflictoNegocio("La campaña del lote ya está cerrada");
+        if (!tieneCosecha) throw new ConflictoNegocio("Para cerrar la campaña debe existir al menos una cosecha registrada");
+        campaniaCerrada = true;
+    }
+
     public Long getId() { return id; }
     public String getCodigo() { return codigo; }
     public String getNombre() { return nombre; }

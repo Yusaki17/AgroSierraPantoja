@@ -8,6 +8,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.edu.upeu.agrosierrapantoja.dominio.Lote;
+import pe.edu.upeu.agrosierrapantoja.dominio.TipoLabor;
+import pe.edu.upeu.agrosierrapantoja.repositorio.LaborRepository;
 import pe.edu.upeu.agrosierrapantoja.dominio.error.*;
 import pe.edu.upeu.agrosierrapantoja.repositorio.LoteRepository;
 import pe.edu.upeu.agrosierrapantoja.web.dto.*;
@@ -21,7 +23,11 @@ import java.util.Map;
 @PreAuthorize("hasAuthority('LOTE_LEER')")
 public class LoteService {
     private final LoteRepository lotes;
-    public LoteService(LoteRepository lotes) { this.lotes = lotes; }
+    private final LaborRepository labores;
+    public LoteService(LoteRepository lotes, LaborRepository labores) {
+        this.lotes = lotes;
+        this.labores = labores;
+    }
 
     public PaginaRespuesta<LoteRespuesta> listar(int pagina, int tamanio, String valle, Boolean campaniaCerrada) {
         Map<String, String> errores = new LinkedHashMap<>();
@@ -46,4 +52,14 @@ public class LoteService {
         return LoteRespuesta.desde(lotes.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontrado("El lote solicitado no existe")));
     }
+
+    @Transactional
+    @PreAuthorize("hasAuthority('CAMPANIA_CERRAR')")
+    public LoteRespuesta cerrarCampania(Long id) {
+        var lote = lotes.buscarParaActualizar(id)
+                .orElseThrow(() -> new RecursoNoEncontrado("El lote solicitado no existe"));
+        lote.cerrarCampania(labores.existsByLoteIdAndTipo(id, TipoLabor.COSECHA));
+        return LoteRespuesta.desde(lote);
+    }
+
 }
