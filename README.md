@@ -1,7 +1,7 @@
 # AgroSierraPantoja Backend
 
 ## Primera parte
-Aplicación Spring Boot 4.0.7 con Java 21, JPA, PostgreSQL, validación, seguridad y Flyway. Ya incluye autenticación JWT de una hora y privilegios almacenados en PostgreSQL. Las consultas de lotes y el CRUD de labores corresponden a la siguiente etapa.
+Aplicación Spring Boot 4.0.7 con Java 21, JPA, PostgreSQL, validación, seguridad y Flyway. Ya incluye autenticación JWT de una hora y privilegios almacenados en PostgreSQL. Ya permite consultar lotes con paginación, filtros y detalle. El CRUD de labores corresponde a la siguiente etapa.
 
 Paquetes: `config`, `seguridad`, `dominio`, `repositorio`, `servicio`, `web/dto`. Se sigue PharmaSoft con Java; las reglas de negocio irán en servicio, nunca en los controladores. Los permisos se comprueban por privilegio, sin comparar nombres de rol en los controladores.
 
@@ -23,7 +23,7 @@ docker compose ps
 docker compose down
 ```
 
-No usar down -v para conservar datos. No contiene Dockerfile del backend. La migración V1 crea usuarios, roles y privilegios. Las tablas de lotes y labores se añadirán con el CRUD.
+No usar down -v para conservar datos. No contiene Dockerfile del backend. La migración V1 crea usuarios, roles y privilegios. La migración V2 crea lotes; las tablas de labores se añadirán con su CRUD.
 
 ## Segunda parte: sesión y permisos
 
@@ -37,7 +37,7 @@ Con `USUARIOS_PRUEBA=true` se crean, solo si no existen, `tecnico1`, `jefe1` y `
 
 Errores de validación: 400 y `validationErrors`; credenciales incorrectas o JWT inválido/vencido: 401; privilegio insuficiente: 403. El cliente debe conservar su sesión ante un 403.
 
-La protección de las rutas de lotes y labores ya está declarada, pero todavía no existen sus controladores ni las reglas RN-01 a RN-04. Un 403 prueba la barrera de permisos; no significa que el CRUD esté terminado. Tampoco se ha conectado el login de Android.
+La protección de las rutas de lotes y labores está declarada. Las consultas de lotes y el login de Android están implementados; los controladores de labores y las reglas RN-01 a RN-04 siguen pendientes. Un 403 prueba la barrera de permisos; no significa que el CRUD esté terminado.
 
 Verificación:
 ```powershell
@@ -47,3 +47,23 @@ python scripts/probar_sesion.py
 ```
 
 Resultado local: 4 pruebas unitarias de JWT y 16 comprobaciones HTTP correctas contra PostgreSQL real. Android no se modifica en esta parte.
+
+## Tercera parte del backend: padrón de lotes
+
+- `GET /api/v1/lotes`: página cero, tamaño 20 por defecto. Tamaño permitido: 1 a 100.
+- Parámetros opcionales: `pagina`, `tamanio`, `valle` y `campaniaCerrada` (`true`/`false`). Los filtros se pueden combinar; valle ignora espacios externos y mayúsculas/minúsculas.
+- `GET /api/v1/lotes/{id}`: detalle con los mismos ocho campos del modelo Android; devuelve 404 si no existe.
+- Ambas consultas requieren JWT y el privilegio `LOTE_LEER`, tanto en seguridad HTTP como en el servicio. No se comparan nombres de rol en el controlador.
+
+Ejemplo: `/api/v1/lotes?pagina=0&tamanio=3&valle=Moche&campaniaCerrada=false`.
+El listado devuelve `contenido`, `pagina`, `tamanio`, `totalElementos`, `totalPaginas` y `ultima`. El orden por código e identificador es estable entre páginas. Los filtros y la paginación se ejecutan en PostgreSQL.
+
+La migración V2 mantiene V1 intacta. Con `DATOS_PRUEBA=true` se cargan ocho lotes de desarrollo en Chicama, Moche y Virú, con dos campañas cerradas. El cargador omite códigos existentes, sin reemplazar sus datos. `.env.example` deja esta carga desactivada; el `.env` local la habilita para la evaluación. Los nombres de los lotes son datos de demostración. Las veinte labores del anexo se incorporarán en la etapa de labores.
+
+Verificación con backend y PostgreSQL encendidos, y los datos de prueba habilitados:
+```powershell
+python scripts/probar_lotes.py
+```
+Este script también ejecuta las comprobaciones de sesión. Resultado: 24 comprobaciones HTTP de lotes y 16 de sesión correctas contra PostgreSQL real, además de las 4 pruebas JWT de Maven. Se verificaron paginación sin duplicados, filtros combinados, detalle, campos del contrato, permisos de lectura de los tres roles y errores 400/401/404.
+
+Android no se modifica en esta etapa. Su padrón observable con SQLDelight se conectará en la siguiente parte. El backend temporal de prueba se detuvo al finalizar; PostgreSQL permanece encendido.

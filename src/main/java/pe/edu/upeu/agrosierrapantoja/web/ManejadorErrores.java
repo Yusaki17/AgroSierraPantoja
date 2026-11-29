@@ -8,6 +8,9 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 import pe.edu.upeu.agrosierrapantoja.web.dto.ErrorRespuesta;
+import pe.edu.upeu.agrosierrapantoja.dominio.error.ParametrosInvalidos;
+import pe.edu.upeu.agrosierrapantoja.dominio.error.RecursoNoEncontrado;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -28,6 +31,22 @@ public class ManejadorErrores {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ErrorRespuesta> formato(HttpServletRequest req) {
         return respuesta(HttpStatus.BAD_REQUEST, "El cuerpo debe contener un JSON válido", req, Map.of());
+    }
+
+    @ExceptionHandler(RecursoNoEncontrado.class)
+    ResponseEntity<ErrorRespuesta> noEncontrado(RecursoNoEncontrado ex, HttpServletRequest req) {
+        return respuesta(HttpStatus.NOT_FOUND, ex.getMessage(), req, Map.of());
+    }
+
+    @ExceptionHandler(ParametrosInvalidos.class)
+    ResponseEntity<ErrorRespuesta> parametros(ParametrosInvalidos ex, HttpServletRequest req) {
+        return respuesta(HttpStatus.BAD_REQUEST, ex.getMessage(), req, ex.getCampos());
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ResponseEntity<ErrorRespuesta> tipoParametro(MethodArgumentTypeMismatchException ex, HttpServletRequest req) {
+        return respuesta(HttpStatus.BAD_REQUEST, "Parámetro con formato inválido", req,
+                Map.of(ex.getName(), "El valor no tiene el tipo esperado"));
     }
 
     private ResponseEntity<ErrorRespuesta> respuesta(HttpStatus estado, String mensaje,

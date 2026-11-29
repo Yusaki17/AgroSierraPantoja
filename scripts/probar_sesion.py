@@ -23,7 +23,7 @@ def pedir(ruta, estado, metodo="GET", datos=None, token=None):
         assert respuesta.code == estado, (ruta, estado, respuesta.code, resultado)
         if estado >= 400:
             assert resultado["status"] == estado
-            assert resultado["path"] == "/api/v1" + ruta
+            assert resultado["path"] == "/api/v1" + ruta.split("?")[0]
             assert {"timestamp", "error", "message", "validationErrors"} <= resultado.keys()
     comprobaciones += 1
     return resultado
