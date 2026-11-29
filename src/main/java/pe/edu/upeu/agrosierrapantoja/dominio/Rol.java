@@ -14,7 +14,11 @@ public class Rol {
     @Column(name = "privilegio", nullable = false)
     private Set<String> privilegios = new HashSet<>();
 
+    @Column(nullable = false)
+    private boolean edicionLaboresGlobal;
+
     protected Rol() {}
+    public boolean isEdicionLaboresGlobal() { return edicionLaboresGlobal; }
     public String getNombre() { return nombre; }
     public Set<String> getPrivilegios() { return Set.copyOf(privilegios); }
 }

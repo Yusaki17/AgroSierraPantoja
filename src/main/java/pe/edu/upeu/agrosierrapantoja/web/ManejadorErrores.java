@@ -8,6 +8,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 import pe.edu.upeu.agrosierrapantoja.web.dto.ErrorRespuesta;
+import pe.edu.upeu.agrosierrapantoja.dominio.error.SinPermiso;
 import pe.edu.upeu.agrosierrapantoja.dominio.error.ConflictoNegocio;
 import pe.edu.upeu.agrosierrapantoja.dominio.error.ParametrosInvalidos;
 import pe.edu.upeu.agrosierrapantoja.dominio.error.RecursoNoEncontrado;
@@ -47,6 +48,11 @@ public class ManejadorErrores {
     @ExceptionHandler(RecursoNoEncontrado.class)
     ResponseEntity<ErrorRespuesta> noEncontrado(RecursoNoEncontrado ex, HttpServletRequest req) {
         return respuesta(HttpStatus.NOT_FOUND, ex.getMessage(), req, Map.of());
+    }
+
+    @ExceptionHandler(SinPermiso.class)
+    ResponseEntity<ErrorRespuesta> sinPermiso(SinPermiso ex, HttpServletRequest req) {
+        return respuesta(HttpStatus.FORBIDDEN, ex.getMessage(), req, Map.of());
     }
 
     @ExceptionHandler(ConflictoNegocio.class)

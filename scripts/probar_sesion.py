@@ -19,7 +19,12 @@ def pedir(ruta, estado, metodo="GET", datos=None, token=None):
     except HTTPError as error:
         respuesta = error
     with respuesta:
-        resultado = json.loads(respuesta.read())
+        contenido = respuesta.read()
+        if respuesta.code == 204:
+            assert contenido == b"", "Una respuesta 204 no debe contener cuerpo"
+            resultado = None
+        else:
+            resultado = json.loads(contenido)
         assert respuesta.code == estado, (ruta, estado, respuesta.code, resultado)
         if estado >= 400:
             assert resultado["status"] == estado

@@ -10,7 +10,7 @@ public class Labor {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "lote_id", nullable = false)
+    @JoinColumn(name = "lote_id", nullable = false, updatable = false)
     private Lote lote;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -38,6 +38,13 @@ public class Labor {
         this.observacion = observacion;
         this.registradaEn = registradaEn;
     }
+    public void corregir(TipoLabor tipo, LocalDate fecha, double cantidad, String observacion) {
+        this.tipo = tipo;
+        this.fecha = fecha;
+        this.cantidad = cantidad;
+        this.observacion = observacion;
+    }
+
     public Long getId() { return id; }
     public Lote getLote() { return lote; }
     public TipoLabor getTipo() { return tipo; }

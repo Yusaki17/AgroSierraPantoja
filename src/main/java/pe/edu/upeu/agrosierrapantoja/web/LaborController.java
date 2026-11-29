@@ -26,4 +26,17 @@ public class LaborController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(labores.registrar(solicitud, (Long) autenticacion.getPrincipal()));
     }
+
+    @PutMapping("/labores/{id}")
+    public LaborRespuesta corregir(@PathVariable Long id, @Valid @RequestBody LaborCorreccionSolicitud solicitud,
+                                  Authentication autenticacion) {
+        return labores.corregir(id, solicitud, (Long) autenticacion.getPrincipal());
+    }
+
+    @DeleteMapping("/labores/{id}")
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        labores.eliminar(id);
+        return ResponseEntity.noContent().build();
+    }
+
 }

@@ -53,4 +53,34 @@ public class LaborService {
                 solicitud.observacion() == null ? "" : solicitud.observacion().trim(), reloj.instant());
         return LaborRespuesta.desde(labores.save(labor));
     }
+
+    @Transactional
+    @PreAuthorize("hasAuthority('LABOR_EDITAR')")
+    public LaborRespuesta corregir(Long id, LaborCorreccionSolicitud solicitud, Long usuarioId) {
+        var labor = bloquearLabor(id);
+        var usuario = usuarios.findById(usuarioId)
+                .orElseThrow(() -> new BadCredentialsException("Usuario no disponible"));
+        ReglasLabor.validarCorreccion(labor, usuarioId, usuario.getRol().isEdicionLaboresGlobal(), reloj.instant());
+        ReglasLabor.validarRegistro(labor.getLote(), solicitud.tipo(), solicitud.cantidad());
+        labor.corregir(solicitud.tipo(), solicitud.fecha(), solicitud.cantidad(),
+                solicitud.observacion() == null ? "" : solicitud.observacion().trim());
+        return LaborRespuesta.desde(labor);
+    }
+
+    @Transactional
+    @PreAuthorize("hasAuthority('LABOR_ELIMINAR')")
+    public void eliminar(Long id) {
+        labores.delete(bloquearLabor(id));
+    }
+
+    private Labor bloquearLabor(Long id) {
+        var loteId = labores.buscarLoteId(id)
+                .orElseThrow(() -> new RecursoNoEncontrado("La labor solicitada no existe"));
+        // Todas las escrituras toman primero el lote para coordinarse con el cierre de campaña.
+        lotes.buscarParaActualizar(loteId)
+                .orElseThrow(() -> new RecursoNoEncontrado("El lote solicitado no existe"));
+        return labores.buscarParaActualizar(id)
+                .orElseThrow(() -> new RecursoNoEncontrado("La labor solicitada no existe"));
+    }
+
 }
